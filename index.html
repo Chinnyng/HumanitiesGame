@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chiikawa 歷史與生活大冒險</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', '微軟正黑體', sans-serif;
+            background-color: #fff0f5;
+            color: #333;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .game-container {
+            background-color: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 600px;
+            margin: 20px auto;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            border: 3px solid #ffb6c1;
+            display: none; /* 預設隱藏，由 JS 控制顯示 */
+            position: relative;
+        }
+        h1 { color: #ff69b4; margin-bottom: 10px; }
+        
+        #login-screen { display: block; }
+        .login-input {
+            padding: 15px;
+            font-size: 1.2em;
+            border: 2px solid #dda0dd;
+            border-radius: 10px;
+            width: 80%;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            background-color: #ffe4e1;
+            padding: 10px 20px;
+            border-radius: 15px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .question { font-size: 1.2em; margin-bottom: 20px; text-align: left; line-height: 1.5; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn {
+            background-color: #e6e6fa;
+            border: 2px solid #dda0dd;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: 0.3s;
+            text-align: left;
+        }
+        .option-btn:hover:not(:disabled) { background-color: #dda0dd; color: white; }
+        .selected-multiple { background-color: #b0e0e6; border-color: #4682b4; }
+
+        .btn {
+            background-color: #87cefa;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 1em;
+        }
+        .btn-action { background-color: #ffb6c1; margin: 5px; }
+        .btn-action:hover { background-color: #ff69b4; }
+        .btn-start { background-color: #32cd32; font-size: 1.3em; padding: 15px 30px; margin: 10px;}
+        
+        .hint-text {
+            display: none;
+            background-color: #f0f8ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            color: #4682b4;
+            text-align: left;
+        }
+        #feedback { margin-top: 20px; font-weight: bold; font-size: 1.2em; min-height: 30px;}
+        
+        .list-item {
+            background-color: #fff5ee;
+            border-left: 5px solid #ff4500;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            text-align: left;
+        }
+        .correct-answer-text { color: #32cd32; font-weight: bold; margin-top: 10px;}
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border-bottom: 2px solid #ffe4e1; text-align: center; }
+        th { background-color: #ffb6c1; color: white; border-radius: 10px 10px 0 0; }
+        tr:nth-child(even) { background-color: #fff0f5; }
+
+        /* 小遊戲區域設計 */
+        #game-area {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            background-color: #e0f8e0; /* 草地顏色 */
+            border: 3px dashed #32cd32;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+        .weed-target {
+            position: absolute;
+            font-size: 35px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.1s;
+        }
+        .weed-target:active { transform: scale(0.8); }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="login-screen">
+    <img src="https://api.dicebear.com/7.x/fun-emoji/svg?seed=chiikawa" width="100" alt="Avatar">
+    <h1>🌸 Chiikawa 大冒險 🌸</h1>
+    <h2>小四人文科挑戰賽</h2>
+    <p>請輸入你的名字準備出發：</p>
+    <input type="text" id="player-name-input" class="login-input" placeholder="例如：陳大文 (4A)" autocomplete="off">
+    <br>
+    <button class="btn btn-start" onclick="login()">開始遊戲 ➔</button>
+</div>
+
+<div class="game-container" id="main-game">
+    <h1>🌸 Chiikawa 大冒險 🌸</h1>
+    
+    <div class="status-bar">
+        <span>👤 玩家：<span id="display-name" style="color: #ff69b4;"></span></span>
+        <span>💰 金幣：<span id="coins">0</span></span>
+        <span style="width: 100%; margin-top: 10px; font-size: 0.9em;">
+            關卡：<span id="level-num">1</span> | 題號：<span id="q-num">1</span>
+        </span>
+    </div>
+    
+    <div style="text-align: center; margin-bottom: 15px; border-bottom: 2px dashed #ffb6c1; padding-bottom: 15px;">
+        <button class="btn btn-action" onclick="showScreen('wrong-book')">📖 錯題本</button>
+        <button class="btn btn-action" style="background-color: #ffd700;" onclick="showScreen('leaderboard-screen')">🏆 排行榜</button>
+        <button class="btn btn-action" style="background-color: #d3d3d3; font-size: 0.8em;" onclick="logout()">返回首頁</button>
+    </div>
+
+    <div id="quiz-area">
+        <div class="question" id="question-text">載入題目中...</div>
+        <div class="options" id="options-container"></div>
+
+        <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+            <button class="btn" onclick="toggleHint()">💡 小八貓提示</button>
+            <button class="btn" id="submit-btn" style="display:none; background-color: #ffa500;" onclick="submitMultipleChoice()">提交答案</button>
+            <button class="btn" id="next-btn" style="display:none; background-color: #32cd32;" onclick="nextQuestion()">下一題 ➔</button>
+        </div>
+        
+        <div class="hint-text" id="hint-text"></div>
+        <div id="feedback"></div>
+    </div>
+</div>
+
+<div class="game-container" id="mini-game-screen">
+    <h2 style="color: #32cd32;">🌿 拔草討伐時間！ 🌿</h2>
+    <p>兔哥發現了很多雜草和怪物！</p>
+    <p style="font-weight: bold; color: #ff4500;">限時 30 秒！快點擊牠們賺取額外金幣！</p>
+    <p style="font-size: 1.2em;">剩餘時間：<span id="timer" style="color: red; font-weight: bold;">30</span> 秒 | 賺取：<span id="mini-game-coins" style="color: #ff8c00; font-weight: bold;">0</span></p>
+    
+    <div id="game-area"></div>
+</div>
+
+<div class="game-container" id="level-complete-screen">
+    <h2 style="color: #ff69b4;">🎉 恭喜完成第 <span id="completed-level-display"></span> 關！ 🎉</h2>
+    <img src="https://api.dicebear.com/7.x/fun-emoji/svg?seed=usagi" width="80" alt="Avatar">
+    <p>你表現得太棒了！進度已經為你自動保存。</p>
+    <p style="font-size: 1.2em;">目前累積金幣總數：<strong style="color: #ff8c00;" id="total-coins-display"></strong></p>
+    
+    <div style="margin-top: 30px;">
+        <button class="btn btn-start" onclick="continueToNextLevel()">⚔️ 繼續挑戰下一關</button>
+        <button class="btn btn-action" onclick="logout()" style="display: block; margin: 15px auto;">🏠 休息一下 (返回首頁)</button>
+        <button class="btn btn-action" onclick="showScreen('wrong-book')" style="background-color: #ffd700;">📖 睇睇錯題本</button>
+    </div>
+</div>
+
+<div class="game-container" id="wrong-book">
+    <h2 style="color: #ff4500;">📖 兔哥的錯題本 📖</h2>
+    <div id="wrong-list"></div>
+    <button class="btn btn-action" onclick="showScreen('main-game')">返回遊戲</button>
+</div>
+
+<div class="game-container" id="leaderboard-screen">
+    <h2 style="color: #ffd700;">🏆 討伐英雄榜 🏆</h2>
+    <table>
+        <thead>
+            <tr><th>排名</th><th>玩家姓名</th><th>💰 金幣</th><th>答對</th></tr>
+        </thead>
+        <tbody id="leaderboard-body"></tbody>
+    </table>
+    <button class="btn btn-action" style="margin-top: 20px;" onclick="showScreen('main-game')">返回遊戲</button>
+</div>
+
+<script>
+// ==========================================
+// JSONBin.io 設定 (請貼上你自己的 Bin ID 和 Master Key)
+// ==========================================
+const BIN_ID = "6a22e7deda38895dfe8cec39"; 
+const API_KEY = "$2a$10$NHz7MKdFHSHQeYasT0JRFetebsuvEmQ1n2XHGwt7kssp/zA0P.eSK";
+
+const allQuestions = [
+    // ==========================================
+    // 單元 8：資訊科技與傳媒[cite: 1]
+    // ==========================================
+    {
+        question: "以下哪項是資訊科技為人們帶來的好處？",
+        hint: "小八貓提示：想想哪一項能幫助我們節省時間或更方便地完成日常事務！",
+        options: ["子軒經常玩電子遊戲到深夜。", "黃先生運用應用程式預約診症。", "美兒喜歡網上聊天，很少和同學談話。", "博宇經常使用電子產品，使寫字能力降低。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪項是資訊科技為人們帶來的負面影響？",
+        hint: "小八貓提示：負面影響代表會帶來不好的結果或者困難。",
+        options: ["網上購物盛行，實體店經營變得困難。", "觀看網上影片，學煮新的菜式。", "運用應用程式瞭解巴士到站時間。", "為了照顧家人，用電腦在家遠程工作。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "以下哪項不是沉迷網絡的後果？",
+        hint: "小八貓提示：沉迷網絡多數影響人的身心，哪一項是電腦本身的技術問題？",
+        options: ["睡眠不足。", "使人情緒低落或暴躁易怒。", "學業成績退步。", "電腦病毒入侵電腦。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪項資料不可以辨認個人身份？",
+        hint: "小八貓提示：哪項資料是很多人都會有相同答案的？",
+        options: ["姓名。", "興趣。", "相片。", "身份證號碼。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪些是不良資訊？（答案可多於一個。）",
+        hint: "小八貓提示：想想哪些資訊對小朋友的身心發展有壞影響？",
+        options: ["色情資訊。", "暴力資訊。", "天氣資訊。", "賭博資訊。"],
+        answer: [0, 1, 3],
+        type: "multiple"
+    },
+    {
+        question: "如果金融系統受到網絡攻擊，會發生甚麼安全問題？（答案可多於一個。）",
+        hint: "小八貓提示：金融系統與金錢和交易有關。",
+        options: ["大規模停電。", "自動車牌識別技術失靈。", "銀行交易記錄可能被修改。", "無法使用電子方式交易。"],
+        answer: [2, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項不是大眾傳媒？",
+        hint: "小八貓提示：大眾傳媒是向公眾傳遞資訊的，哪一項只用作保安用途？",
+        options: ["電台。", "雜誌。", "互聯網。", "閉路電視。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪項是大眾傳媒？",
+        hint: "小八貓提示：我們平時會在哪裡看到新聞和大家分享的資訊？",
+        options: ["學術期刊。", "閉路電視。", "社交媒體。", "學校內聯網。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "以下哪項不是大眾傳媒的功能？",
+        hint: "小八貓提示：提供「上網服務」通常是電訊公司的責任喔！",
+        options: ["監察政府。", "提供娛樂。", "提供上網服務。", "教育市民大眾。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "傳媒報道市民對公立醫院輪候時間長感到不滿。這反映傳媒有哪些功能？（答案可多於一個。）",
+        hint: "小八貓提示：報道社會現況和找出隱藏的問題。",
+        options: ["教育市民大眾。", "提供時事資訊。", "提供娛樂資訊。", "揭發社會問題。"],
+        answer: [1, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項對於傳媒的描述是正確的？",
+        hint: "小八貓提示：傳媒有責任幫市民發聲並找出社會的不足。",
+        options: ["傳媒提供的資訊都是事實。", "傳媒提出的意見都是對的。", "傳媒有揭發社會問題的功能。", "不同傳媒會用相同的角度報道同一件事情。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "以下媒體提供的資訊中，哪項是事實？",
+        hint: "小八貓提示：「事實」是有客觀數據或證據支持的，不是個人的建議。",
+        options: ["應該定期檢視香港的無障礙設施。", "香港近三分之一的的士可供輪椅上落。", "香港交通接駁設施需提升無障礙性。", "政府應該考慮修建安全監察系統察看無障礙設施出入口。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下媒體提供的資訊中哪項是意見？",
+        hint: "小八貓提示：「意見」通常帶有建議或個人主觀的看法。",
+        options: ["將軍澳日前發生抹窗意外。", "將軍澳過往也曾發生抹窗意外。", "類似意外事主大多有經常抹窗的習慣。", "為避免此類意外，市民可安裝穩固窗花，抹窗前要關好及鎖上。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪些是分辨資訊真偽的方法？（答案可多於一個。）",
+        hint: "小八貓提示：收到資訊時，我們應該先核實，而不是立刻傳給別人。",
+        options: ["分析來源。", "查核信息。", "傳給朋友。", "留意日期和圖片。"],
+        answer: [0, 1, 3],
+        type: "multiple"
+    },
+    {
+        question: "不正確的資訊對個人、社會和國家可能造成哪些影響？（答案可多於一個。）",
+        hint: "小八貓提示：假資訊會帶來混亂和不安。",
+        options: ["有助於社會穩定。", "提升公眾對傳媒的信任。", "破壞市場穩定和經濟運作。", "引發不必要的恐慌和焦慮。"],
+        answer: [2, 3],
+        type: "multiple"
+    },
+    {
+        question: "「營養師推薦營美多牌健骨奶粉。」這個廣告採用了哪種推銷策略？",
+        hint: "小八貓提示：利用專家的知識來讓人相信。",
+        options: ["名人效應。", "專業信服。", "減價促銷。", "羊羣心態。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "「秀妍牌洗髮露全城銷量第一。」這個廣告採用了哪種推銷策略？",
+        hint: "小八貓提示：強調大家都買，讓你產生跟風的心理。",
+        options: ["名人效應。", "專業信服。", "減價促銷。", "羊羣心態。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "消費者有哪些權益和責任？（答案可多於一個。）",
+        hint: "小八貓提示：退換貨品通常有條件，不能「隨意」退換喔！",
+        options: ["有責任檢查貨品。", "有權知道貨品的資料。", "有權更換破損的貨物。", "有權隨意退換不喜歡的貨品。"],
+        answer: [0, 1, 2],
+        type: "multiple"
+    },
+
+    // ==========================================
+    // 單元 6：香港歷史發展[cite: 2]
+    // ==========================================
+    {
+        question: "香港名字的起源與以下哪些傳説有關？（答案可多於一個。）",
+        hint: "小八貓提示：與香料、廟宇和瀑布有關的故事。",
+        options: ["紅香爐廟。", "香品轉運的港口。", "林姓海盜的名字。", "石排灣瀑布和清甜的水質。"],
+        answer: [0, 1, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪些是香港名字由來的傳説？（答案可多於一個。）",
+        hint: "小八貓提示：與「香」字有關的歷史故事。",
+        options: ["水質甘甜的湖泊。", "香木轉運的港口。", "香姑的名字。", "金色香爐。"],
+        answer: [1, 2],
+        type: "multiple"
+    },
+    {
+        question: "香港這個地名最早出現在哪個朝代的書本中？",
+        hint: "小八貓提示：這是在清朝之前的一個朝代。",
+        options: ["宋朝。", "元朝。", "明朝。", "清朝。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "以下哪項對香港地名的描述是不正確的？",
+        hint: "小八貓提示：香港這個地名在明朝已經出現了喔！",
+        options: ["香港島有石排灣這個地方。", "石排灣附近有清朝時興建的「香港圍」。", "香港的香品貿易曾經很蓬勃。", "香港這個地名在清朝時才出現。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪些是早期香港居民大多從事的工作？（答案可多於一個。）",
+        hint: "小八貓提示：早期香港是個漁農社會。",
+        options: ["捕魚。", "狩獵。", "耕種。", "畜牧。"],
+        answer: [0, 2],
+        type: "multiple"
+    },
+    {
+        question: "以下哪個地方在昔日有「媚珠池」的別名？",
+        hint: "小八貓提示：這個地方位於大埔區。",
+        options: ["元朗 錦田。", "元朗 新田。", "西貢 鹽田梓。", "大埔 吐露港。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "為甚麼大埔 吐露港昔日有「媚珠池」的別名？",
+        hint: "小八貓提示：「珠」字代表了他們收集甚麼東西？",
+        options: ["當地的人從事漁業。", "當地的人從事採珠業。", "當地的人從事養珠業。", "當地的人從事製鹽業。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "天后廟反映了早期的香港沿海居民以甚麼為生？",
+        hint: "小八貓提示：天后是保佑海上平安的神明。",
+        options: ["畜牧。", "狩獵。", "耕種。", "捕魚。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪項對張保仔的描述是不正確的？",
+        hint: "小八貓提示：他小時候的背景與農民無關，而是與海有關。",
+        options: ["他曾經是農民。", "他年輕時被海盜抓走。", "他後來成為海盜的首領。", "他最後向清政府投降。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "清朝的海盜對當時沿海居民有甚麼影響？",
+        hint: "小八貓提示：海盜通常會做不好的事情。",
+        options: ["海盜幫助居民捕魚，促進經濟發展。", "海盜搶奪居民的財物，使他們的財產受到威脅。", "海盜建造房屋，改善居民的生活條件。", "海盜教導居民學習航海知識，增加就業機會。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "為甚麼清政府要建造東涌炮台？（答案可多於一個。）",
+        hint: "小八貓提示：炮台是用來防衛和保護居民的。",
+        options: ["為了消滅海盜。", "為了建造一個新的港口。", "為了防止海盜攻擊沿海地區。", "為了保障沿海居民的生命和財產安全。"],
+        answer: [0, 2, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項對東涌炮台的描述是不正確的？",
+        hint: "小八貓提示：東涌炮台是在清朝建造的，而不是明朝。",
+        options: ["位於大嶼山。", "建造於明朝。", "打擊和消滅海盜。", "保護沿海居民。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪個國家於1841年佔領香港島？",
+        hint: "小八貓提示：這是一個歐洲國家。",
+        options: ["英國。", "日本。", "美國。", "法國。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "以下哪項是香港開埠後的經濟活動？",
+        hint: "小八貓提示：香港成為了貨物進出的重要港口。",
+        options: ["金融業。", "採茶業。", "採珠業。", "轉口貿易。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "維多利亞港具有甚麼特點？",
+        hint: "小八貓提示：它是一個非常優良的天然港口。",
+        options: ["水深港闊，而且終年不結冰，適合大型船隻停泊。", "位於內陸，適合陸路貿易。", "水較淺，而且終年不結冰，適合小型漁船停泊。", "每年只有很少日子結冰。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "香港的地理位置對香港成為轉口港有甚麼幫助？",
+        hint: "小八貓提示：香港位於通往內地的重要通道上。",
+        options: ["位於中國 南海沿岸，是通往內地和鄰近地區的重要通道。", "位於內陸，陸上交通方便貿易。", "地理位置偏遠，方便船隻停泊。", "有高山作為屏障，方便船隻避風。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "哪項政策令香港成為轉口港？",
+        hint: "小八貓提示：不用繳交關税可以吸引更多商人。",
+        options: ["限制港口貨物種類。", "實施自由港政策，不徵收關税。", "徵收高額關税，限制外國商人進入。", "封鎖港口，防止外國船隻進入。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪項對香港開埠後的描述是不正確的？",
+        hint: "小八貓提示：開埠後有駐軍，海盜問題已經減少了很多。",
+        options: ["香港發展為轉口港。", "受到海盜侵擾。", "外國船隻進出港口不需要繳税。", "香港實施自由港政策。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "1953年，香港哪個地方的木屋區發生大火？",
+        hint: "小八貓提示：這場大火促使政府興建公共房屋。",
+        options: ["石硤尾。", "調景嶺。", "茶果嶺。", "筲箕灣。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "1950至1970年代，香港為了解決房屋短缺問題而興建哪種類型的房屋？",
+        hint: "小八貓提示：這是一種提供基本居住環境的早期公共房屋。",
+        options: ["唐樓。", "村屋。", "木屋。", "徙置大廈。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪些是大多數香港居民在1950至1970年代居住的房屋？（答案可多於一個。）",
+        hint: "小八貓提示：當時有很多簡陋的住所和新建的公屋。",
+        options: ["四合院。", "徙置大廈。", "摩天大廈。", "木屋。"],
+        answer: [1, 3],
+        type: "multiple"
+    },
+    {
+        question: "香港在1963年發生甚麼事情導致居民要在大街上輪候食水？",
+        hint: "小八貓提示：因為當時很久沒有下雨。",
+        options: ["水荒。", "火災。", "勞工短缺。", "水管爆裂。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "國家從1965年開始向香港供應哪條河流的水？",
+        hint: "小八貓提示：這條河的名字有方位詞。",
+        options: ["長江。", "黃河。", "東江。", "珠江。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "以下哪個水庫是香港儲水量最多的水庫？",
+        hint: "小八貓提示：它位於西貢區，風景很美。",
+        options: ["萬宜水庫。", "城門水塘。", "薄扶林水塘。", "船灣淡水湖。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "1974年，香港成立了哪個部門以打擊貪污？",
+        hint: "小八貓提示：這個部門以廉潔為宗旨。",
+        options: ["警務處。", "廉政公署。", "消費者委員會。", "消防處。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "1950至1970年代香港居民主要依靠甚麼謀生？（答案可多於一個。）",
+        hint: "小八貓提示：當時香港正發展輕工業，需要很多體力和手藝。",
+        options: ["勞力。", "口才。", "技術。", "捐款。"],
+        answer: [0, 2],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項對「苦力」的描述是不正確的？",
+        hint: "小八貓提示：苦力主要負責搬運，不是做修補工作的。",
+        options: ["依靠勞力。", "替人修補破損的物品。", "經常在碼頭附近工作。", "1950至1970年代香港的常見職業。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪項對補鞋匠和裁縫的描述是不正確的？",
+        hint: "小八貓提示：現在的香港街頭偶爾還能看到補鞋匠和裁縫喔。",
+        options: ["依靠勞力。", "替人修補破損的物品。", "1950至1970年代的常見職業。", "現在已經完全沒有補鞋匠和裁縫了。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪項對大牌檔的描述是不正確的？",
+        hint: "小八貓提示：大牌檔主要提供中式或本地美食。",
+        options: ["只賣熟食。", "食物價錢廉宜。", "在街頭露天經營。", "只提供西式食品。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪些是昔日香港居民的消閒活動？（答案可多於一個。）",
+        hint: "小八貓提示：那時候還沒有網絡遊戲喔！",
+        options: ["去戲棚看大戲。", "到「大笪地」遊逛。", "玩網上遊戲。", "到香港公園遊玩。"],
+        answer: [0, 1],
+        type: "multiple"
+    },
+    {
+        question: "以下哪些對1950至1970年代香港居民生活的描述是不正確的？（答案可多於一個。）",
+        hint: "小八貓提示：當時生活比較艱苦，互聯網也還未發明。",
+        options: ["很多人在工廠工作。", "大多依靠技術和勞力為生。", "假期時經常到外地旅遊。", "互聯網興起，促進人際的溝通。"],
+        answer: [2, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項不是1950至1970年代香港兒童的生活狀況？",
+        hint: "小八貓提示：那時電腦還沒有普及呢！",
+        options: ["做工作幫補家計。", "到兒童遊樂場玩耍。", "玩網絡遊戲。", "在設施簡陋的學校上課。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "以下哪項對天台小學的描述是不正確的？",
+        hint: "小八貓提示：天台小學後來並沒有發展成中學。",
+        options: ["設施簡陋。", "開設在徙置大廈的天台。", "學生要在露天地方上課。", "後來發展為天台中學。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪項不是1950至1970年代的香港兒童的生活情況？",
+        hint: "小八貓提示：當時的家庭大多沒有閒錢讓小孩參加興趣班。",
+        options: ["幫忙照顧弟妹。", "參加各種各樣的興趣班。", "到工廠工作，賺取金錢。", "在家中幫忙穿膠花，幫補家計。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪項對發展新市鎮的描述是不正確的？",
+        hint: "小八貓提示：新市鎮裡除了公共屋邨，也有私人屋苑的。",
+        options: ["新市鎮的社區設施齊備。", "新市鎮的人口不斷增加。", "新市鎮可以緩解市區的擁擠情況。", "新市鎮的所有房屋都是公共屋邨。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪些不是1980年代香港居民的主要消閒活動？（答案可多於一個。）",
+        hint: "小八貓提示：80年代已經開始現代化了，傳統的戲棚和大笪地逐漸減少。",
+        options: ["到戲棚看大戲。", "到戲院看電影。", "到商場購物。", "到「大笪地」遊逛。"],
+        answer: [0, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪些對1980年代香港的描述是正確的？（答案可多於一個。）",
+        hint: "小八貓提示：當時網上節目還沒有流行喔！",
+        options: ["香港的經濟穩步發展。", "居民生活質素提升了。", "居民喜歡看網上節目。", "消閒和娛樂活動產生變化。"],
+        answer: [0, 1, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪些是對香港1980年代小學教育的描述？（答案可多於一個。）",
+        hint: "小八貓提示：當時還未流行全日制，課室也沒有電腦。",
+        options: ["大多是半日制。", "大多是全日制。", "課室中有風扇。", "課室中有電腦。"],
+        answer: [0, 2],
+        type: "multiple"
+    },
+    {
+        question: "以下哪些是香港回歸後推動的重點發展項目？（答案可多於一個。）",
+        hint: "小八貓提示：青馬大橋和香港國際機場在回歸前已經建成了。",
+        options: ["青馬大橋。", "啟德體育園。", "西九文化區。", "香港國際機場。"],
+        answer: [1, 2],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項重點發展項目有助香港發展創新科技？",
+        hint: "小八貓提示：名字裡面有「科學」兩個字。",
+        options: ["西九文化區。", "亞洲國際博覽館。", "啟德體育園。", "香港科學園。"],
+        answer: 3,
+        type: "single"
+    },
+
+    // ==========================================
+    // 單元 5：中國歷史（唐、宋、元）[cite: 3]
+    // ==========================================
+    {
+        question: "以下哪項對於唐朝盛世的描述是不正確的？",
+        hint: "小八貓提示：唐朝雖然強大，但領土並沒有橫跨歐洲喔。",
+        options: ["國家經濟富裕。", "與其他國家貿易往來頻繁。", "擁有橫跨歐洲和亞洲的領土。", "得到鄰近地區和其他民族的尊崇。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "以下哪項對於唐朝的描述是不正確的？",
+        hint: "小八貓提示：是外國派遣留學生來唐朝，不是唐朝派人出去留學。",
+        options: ["國家經濟富裕。", "距離現代超過一千年。", "與其他國家往來頻繁。", "派遣大量留學生前往日本、朝鮮半島等地。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪項對於唐太宗的描述是不正確的？",
+        hint: "小八貓提示：正式宣佈廣州為貿易通商口岸的不是唐太宗。",
+        options: ["鄰近地區奉他為領袖。", "他正式宣佈廣州為貿易通商口岸。", "唐朝在他統治的時候是「盛世」。", "他採取了幫助人民謀生的措施。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪個地方是唐朝的首都？",
+        hint: "小八貓提示：這座城市在當時非常繁華，名字寓意長治久安。",
+        options: ["建康。", "長安。", "汴京。", "臨安。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "遣唐使是以下哪個國家或地區派遣到唐朝的官方使節？",
+        hint: "小八貓提示：這個國家隔著一片海洋，曾深受唐朝文化影響。",
+        options: ["日本。", "天竺。", "阿拉伯。", "朝鮮半島。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "香港哪個地方在國家唐朝時期是海上交通重鎮？",
+        hint: "小八貓提示：這個地方位於新界西部。",
+        options: ["荃灣。", "中環。", "屯門。", "九龍城。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "為甚麼唐朝設置屯門鎮並派兵駐守？",
+        hint: "小八貓提示：因為當時海上貿易繁盛，需要保護來往的船隻。",
+        options: ["保護商船。", "保護唐太宗。", "護送漁船到廣州。", "禁止外來漁船出海捕魚。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "歷史上的天竺是現在的哪個國家？",
+        hint: "小八貓提示：這是《西遊記》中唐僧取經的目的地。",
+        options: ["越南。", "印尼。", "印度。", "泰國。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "天竺是以下哪個宗教的發源地？",
+        hint: "小八貓提示：玄奘大師去天竺就是為了求取這個宗教的經典。",
+        options: ["道教。", "佛教。", "天主教。", "基督教。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪些對於玄奘去天竺的描述是正確的？（答案可多於一個。）",
+        hint: "小八貓提示：他是為了修正佛經錯漏而親自去學習的。",
+        options: ["玄奘受到唐太宗指派前往天竺取經。", "玄奘回國後親手將西行見聞編寫成書。", "玄奘前往天竺是為了修正前人翻譯佛經時的錯漏。", "玄奘在天竺學習佛法多年，被尊稱為「三藏法師」。"],
+        answer: [2, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項對玄奘的描述是不正確的？",
+        hint: "小八貓提示：西行見聞是他口述，由弟子記錄成書的，不是他親手寫的。",
+        options: ["他在天竺逗留了15年。", "人們尊稱他為「三藏法師」。", "他把帶回國的佛經翻譯成漢文。", "玄奘回國後親手將西行見聞編寫成書。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "玄奘為中 印文化交流作出了哪些貢獻？（答案可多於一個。）",
+        hint: "小八貓提示：《西遊記》是明朝吳承恩寫的小説，不是玄奘寫的喔。",
+        options: ["把佛經翻譯成漢文。", "編寫小説《西遊記》。", "把西行的見聞口述成書。", "把中國的經典文化傳入印度。"],
+        answer: [0, 2, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪些事物是從印度傳入中國的？（答案可多於一個。）",
+        hint: "小八貓提示：茶葉和絲綢是中國原產的。",
+        options: ["茶葉。", "絲綢。", "製糖術。", "造像藝術。"],
+        answer: [2, 3],
+        type: "multiple"
+    },
+    {
+        question: "鑒真曾經前往哪個國家傳揚佛教？",
+        hint: "小八貓提示：他經歷了六次東渡才成功到達目的地。",
+        options: ["日本。", "韓國。", "蒙古。", "天竺。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "以下哪項對鑒真的描述是不正確的？",
+        hint: "小八貓提示：鑒真在日本傳教的時間是十年，不是十九年。",
+        options: ["他是唐朝的高僧。", "他在日本逗留了十九年。", "他在日本推廣中國書法藝術。", "他教導日本人中草藥的知識。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪些是鑒真在日本的重要事跡？（答案可多於一個。）",
+        hint: "小八貓提示：「三藏法師」是玄奘的尊稱，不是鑒真的。",
+        options: ["傳揚佛教。", "推廣中國書法藝術。", "被尊稱為「三藏法師」。", "教導日本人中草藥的知識。"],
+        answer: [0, 1, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪座城市是宋朝的首都？",
+        hint: "小八貓提示：這是北宋的首都。",
+        options: ["長安。", "汴京。", "洛陽。", "大都。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "汴京是現今哪個城市？",
+        hint: "小八貓提示：這個城市位於河南省。",
+        options: ["西安。", "洛陽。", "開封。", "北京。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "以下哪些關於《清明上河圖》的描述是正確的？（答案可多於一個。）",
+        hint: "小八貓提示：這是一幅描繪北宋首都繁華景象的名畫。",
+        options: ["畫中的木橋稱為「虹橋」。", "畫中描繪了宋朝首都汴京及汴河兩岸的景象。", "畫作反映了宋朝首都的市集十分冷清。", "畫中只描繪了植物和河流，沒有描繪人們的活動。"],
+        answer: [0, 1],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項對於「水密隔艙」技術的描述是正確的？",
+        hint: "小八貓提示：這個技術讓船隻即使部分入水，也不會立刻沉沒。",
+        options: ["讓船隻更加美觀。", "讓船隻不易起火。", "讓船隻不易沉沒。", "讓船隻更快航行。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "以下哪個地方是宋朝時期香料的原產地和集散地？",
+        hint: "小八貓提示：這個地方在中國的南方。",
+        options: ["東南亞。", "九龍城。", "汴京。", "歐洲。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "「宋王臺」石碑紀念了哪段歷史？",
+        hint: "小八貓提示：南宋末年，兩位小皇帝為了躲避元軍而逃到了香港。",
+        options: ["宋朝皇帝在九龍城祭祀祖先。", "宋朝皇帝在九龍城打勝仗。", "宋朝皇帝在九龍城登基。", "宋朝皇帝逃難至九龍城。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "以下哪項不是出土自宋皇臺港鐵站的文物？",
+        hint: "小八貓提示：考古發現中有很多生活用品，但沒有經書。",
+        options: ["茶具。", "香爐。", "佛經。", "在全國流通的貨幣。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "宋朝年間從內地遷移至香港的五大宗族中，哪個姓氏最早居於新界？",
+        hint: "小八貓提示：這個姓氏的宗族在新界錦田建立了著名的圍村。",
+        options: ["文。", "鄧。", "廖。", "彭。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "宋朝時，為甚麼人們從內地遷徙至香港 新界建立圍村？",
+        hint: "小八貓提示：因為當時中原地區發生了戰爭。",
+        options: ["為了逃避重税。", "為了逃避水災。", "為了逃避戰火。", "為了進行對外貿易。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "以下哪項不是圍村的設施？",
+        hint: "小八貓提示：古代圍村裡沒有現代的休閒設施。",
+        options: ["水井。", "書室。", "宗祠。", "公園。"],
+        answer: 3,
+        type: "single"
+    },
+    {
+        question: "圍村的宗祠有甚麼用途？（答案可多於一個。）",
+        hint: "小八貓提示：宗祠是全村人聚會和祭祀的重要地方。",
+        options: ["供奉祖先。", "防禦盜賊入侵。", "給族中子弟讀書。", "讓村民討論重要事情。"],
+        answer: [0, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項對宋朝的描述是不正確的？",
+        hint: "小八貓提示：宋朝距離現代大約一千多年，沒有超過兩千年喔。",
+        options: ["宋朝距離現代超過兩千年。", "宋朝經濟繁榮。", "宋朝軍事疲弱。", "宋朝造船技術發達。"],
+        answer: 0,
+        type: "single"
+    },
+    {
+        question: "以下哪些是文天祥的生平事跡？（答案可多於一個。）",
+        hint: "小八貓提示：他是一位非常有骨氣的忠臣。",
+        options: ["組織義軍，抵抗蒙古入侵。", "發明「水密隔艙」技術。", "繪畫《清明上河圖》。", "拒絕元朝的勸降。"],
+        answer: [0, 3],
+        type: "multiple"
+    },
+    {
+        question: "以下哪項對於文天祥的描述是不正確的？",
+        hint: "小八貓提示：文天祥沒有在新界建立圍村，那是新界五大氏族的歷史。",
+        options: ["勇敢對抗蒙古入侵。", "曾經擔任宋朝丞相。", "前往新界建立圍村。", "他在船隻渡過零丁洋時，寫下愛國詩句。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "誰建立了蒙古政權？",
+        hint: "小八貓提示：他統一了蒙古各部。",
+        options: ["文天祥。", "忽必烈。", "鐵木真。", "鑒真。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "誰被尊稱為成吉思汗？",
+        hint: "小八貓提示：就是建立蒙古政權的那位偉大領袖。",
+        options: ["忽必烈。", "文天祥。", "鐵木真。", "唐太宗。"],
+        answer: 2,
+        type: "single"
+    },
+    {
+        question: "誰是元朝的開國皇帝？",
+        hint: "小八貓提示：他是成吉思汗的孫子。",
+        options: ["玄奘。", "忽必烈。", "唐太宗。", "成吉思汗。"],
+        answer: 1,
+        type: "single"
+    },
+    {
+        question: "以下哪項對於蒙古族的描述是不正確的？",
+        hint: "小八貓提示：蒙古族消滅的是南宋，不是唐朝。",
+        options: ["蒙古族消滅了唐朝。", "蒙古族自小苦練騎術。", "蒙古族性格堅毅、勇敢、刻苦。", "蒙古族能適應惡劣的自然環境和氣候。"],
+        answer: 0,
+        type: "single"
+    }
+];
+    let currentPlayer = "";
+    let currentQuestionIndex = 0;
+    let coins = 0;
+    let wrongQuestions = [];
+    let selectedOptions = [];
+    let correctCount = 0; 
+    let weedInterval;
+    let timerInterval;
+    let currentMiniGameCoins = 0;
+
+    // 畫面切換邏輯
+    function showScreen(screenId) {
+        const screens = ['login-screen', 'main-game', 'mini-game-screen', 'level-complete-screen', 'wrong-book', 'leaderboard-screen'];
+        screens.forEach(id => document.getElementById(id).style.display = 'none');
+        document.getElementById(screenId).style.display = 'block';
+        
+        if(screenId === 'wrong-book') renderWrongBook();
+        if(screenId === 'leaderboard-screen') renderLeaderboard();
+    }
+
+   async function login() {
+        const nameInput = document.getElementById('player-name-input').value.trim();
+        if (nameInput === "") { alert("請先輸入你的名字喔！"); return; }
+        
+        document.getElementById('login-screen').innerHTML += "<p style='color:blue;'>🔄 正在同步雲端數據...</p>";
+        currentPlayer = nameInput;
+        document.getElementById('display-name').innerText = currentPlayer;
+        
+        // 1. 嘗試載入本地進度
+        loadPlayerProgress();
+
+        // 2. 嘗試從 JSONBin 雲端同步最高金幣 (防止換機或洗機時金幣變 0)
+        try {
+            let response = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+                headers: { 'X-Master-Key': API_KEY }
+            });
+            let result = await response.json();
+            let boardData = result.record || [];
+            
+            // 尋找雲端上有沒有這個玩家的記錄
+            let cloudPlayer = boardData.find(p => p.name === currentPlayer);
+            
+            // 如果雲端的金幣比本地多（例如他在另一部機玩過），就用雲端的高分覆蓋本地
+            if (cloudPlayer && cloudPlayer.coins > coins) {
+                coins = cloudPlayer.coins;
+                correctCount = cloudPlayer.correctCount;
+                saveProgress(); // 更新本地儲存
+            }
+        } catch(e) {
+            console.log("雲端同步延遲，使用本地數據");
+        }
+
+        // 恢復登入畫面原狀並進入遊戲
+        document.getElementById('login-screen').innerHTML = document.getElementById('login-screen').innerHTML.replace("<p style='color:blue;'>🔄 正在同步雲端數據...</p>", "");
+        showScreen('main-game');
+        loadQuestion();
+    }
+
+    function logout() {
+        currentPlayer = "";
+        document.getElementById('player-name-input').value = "";
+        showScreen('login-screen');
+    }
+
+    function loadPlayerProgress() {
+        const savedData = localStorage.getItem('chiikawa_data_' + currentPlayer);
+        if (savedData) {
+            const data = JSON.parse(savedData);
+            currentQuestionIndex = data.currentQuestionIndex || 0;
+            coins = data.coins || 0;
+            correctCount = data.correctCount || 0;
+            wrongQuestions = data.wrongQuestions || [];
+        } else {
+            currentQuestionIndex = 0; coins = 0; correctCount = 0; wrongQuestions = [];
+        }
+        updateUI();
+    }
+
+    function saveProgress() {
+        const data = { currentQuestionIndex, coins, correctCount, wrongQuestions };
+        localStorage.setItem('chiikawa_data_' + currentPlayer, JSON.stringify(data));
+        updateLeaderboardData();
+    }
+
+// 1. 將分數上傳到 JSONBin.io
+async function updateLeaderboardData() {
+    try {
+        // 第一步：先從雲端下載最新的全班排行榜
+        let response = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+            headers: { 'X-Master-Key': API_KEY }
+        });
+        let result = await response.json();
+        let boardData = result.record || [];
+
+        // 第二步：更新當前玩家的分數
+        let playerIndex = boardData.findIndex(p => p.name === currentPlayer);
+        if (playerIndex !== -1) {
+            boardData[playerIndex].coins = coins;
+            boardData[playerIndex].correctCount = correctCount;
+        } else {
+            boardData.push({ name: currentPlayer, coins: coins, correctCount: correctCount });
+        }
+
+        // 第三步：將更新後的排行榜重新上傳到雲端
+        await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Master-Key': API_KEY
+            },
+            body: JSON.stringify(boardData)
+        });
+        console.log("分數已成功同步至 JSONBin！");
+    } catch (error) {
+        console.error('同步失敗:', error);
+    }
+}
+
+// 2. 從 JSONBin.io 下載全班排行榜
+async function renderLeaderboard() {
+    const tbody = document.getElementById('leaderboard-body');
+    tbody.innerHTML = '<tr><td colspan="4">努力載入全班排名中... 🐰</td></tr>'; // 載入提示
+
+    try {
+        let response = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+            headers: { 'X-Master-Key': API_KEY }
+        });
+        let result = await response.json();
+        let boardData = result.record || [];
+
+        // 根據金幣從高到低排序
+        boardData.sort((a, b) => b.coins - a.coins);
+        
+        tbody.innerHTML = '';
+        
+        if (boardData.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4">目前還沒有英雄上榜喔！</td></tr>';
+            return;
+        }
+
+        boardData.forEach((player, index) => {
+            const tr = document.createElement('tr');
+            let rankClass = '';
+            let rankText = index + 1;
+            
+            if (index === 0) { rankClass = 'rank-1'; rankText = '🥇 1'; }
+            else if (index === 1) { rankClass = 'rank-2'; rankText = '🥈 2'; }
+            else if (index === 2) { rankClass = 'rank-3'; rankText = '🥉 3'; }
+
+            // 如果是當前玩家，Highlight 顯示
+            if (player.name === currentPlayer) tr.style.backgroundColor = '#fffacd';
+
+            tr.innerHTML = `
+                <td class="${rankClass}">${rankText}</td>
+                <td style="font-weight: bold;">${player.name}</td>
+                <td style="color: #ff8c00; font-weight: bold;">${player.coins}</td>
+                <td>答對 ${player.correctCount} 題</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (error) {
+        console.error('讀取排行榜失敗:', error);
+        tbody.innerHTML = '<tr><td colspan="4" style="color:red;">網絡連線錯誤，無法載入排行榜 💦</td></tr>';
+    }
+}
+    function updateUI() {
+        document.getElementById('coins').innerText = coins;
+        let level = Math.floor(currentQuestionIndex / 20) + 1;
+        document.getElementById('level-num').innerText = level;
+    }
+
+    function loadQuestion() {
+        // 如果已經做完所有題目，顯示「再次挑戰」按鈕
+        if (currentQuestionIndex >= allQuestions.length) {
+            document.getElementById('quiz-area').innerHTML = `
+                <h2 style="color: #ff69b4;">🏆 恭喜你！完成所有題目！</h2>
+                <p>你目前總共累積了 <strong>${coins}</strong> 個金幣！</p>
+                <div style="margin-top: 30px;">
+                    <button class="btn btn-action" style="background-color: #ffd700;" onclick="showScreen('leaderboard-screen')">🏆 查看排行榜</button>
+                    <br><br>
+                    <button class="btn btn-start" onclick="replayGame()">🔄 再次挑戰 (繼續累積金幣！)</button>
+                </div>
+            `;
+            return;
+        }
+
+        const q = allQuestions[currentQuestionIndex];
+        document.getElementById('q-num').innerText = currentQuestionIndex + 1;
+        
+        let qText = q.question;
+        if(q.type === "multiple") qText += " <span style='color: #ff8c00; font-size:0.8em;'>(多選題)</span>";
+        document.getElementById('question-text').innerHTML = qText;
+        
+        document.getElementById('hint-text').innerText = q.hint;
+        document.getElementById('hint-text').style.display = 'none';
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('submit-btn').style.display = q.type === "multiple" ? 'inline-block' : 'none';
+        selectedOptions = [];
+
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = ''; 
+
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.id = 'opt-' + index;
+            if(q.type === "single") btn.onclick = () => checkSingleAnswer(index, btn);
+            else btn.onclick = () => toggleMultipleSelection(index, btn);
+            optionsContainer.appendChild(btn);
+        });
+        
+        saveProgress();
+        updateUI();
+    }
+
+    // 新增的「無限重玩」功能
+    function replayGame() {
+        // 關鍵：重設題號，清空錯題本，但【絕對保留】金幣同答對總數！
+        currentQuestionIndex = 0;
+        wrongQuestions = [];
+        selectedOptions = [];
+        
+        saveProgress(); // 儲存進度
+        loadQuestion(); // 重新載入第一題
+    }
+        const q = allQuestions[currentQuestionIndex];
+        document.getElementById('q-num').innerText = currentQuestionIndex + 1;
+        
+        let qText = q.question;
+        if(q.type === "multiple") qText += " <span style='color: #ff8c00; font-size:0.8em;'>(多選題)</span>";
+        document.getElementById('question-text').innerHTML = qText;
+        
+        document.getElementById('hint-text').innerText = q.hint;
+        document.getElementById('hint-text').style.display = 'none';
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('submit-btn').style.display = q.type === "multiple" ? 'inline-block' : 'none';
+        selectedOptions = [];
+
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = ''; 
+
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.id = 'opt-' + index;
+            if(q.type === "single") btn.onclick = () => checkSingleAnswer(index, btn);
+            else btn.onclick = () => toggleMultipleSelection(index, btn);
+            optionsContainer.appendChild(btn);
+        });
+        
+        saveProgress();
+        updateUI();
+    }
+
+    function checkSingleAnswer(selectedIndex, btn) {
+        const q = allQuestions[currentQuestionIndex];
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons.forEach(b => b.disabled = true);
+
+        if (selectedIndex === q.answer) {
+            btn.style.backgroundColor = '#98fb98';
+            document.getElementById('feedback').innerHTML = "✨ 答對了！ +10 金幣";
+            document.getElementById('feedback').style.color = "green";
+            coins += 10; correctCount++;
+        } else {
+            btn.style.backgroundColor = '#ffb6c1';
+            buttons[q.answer].style.backgroundColor = '#98fb98';
+            document.getElementById('feedback').innerHTML = "💦 答錯了，已記錄在錯題本。";
+            document.getElementById('feedback').style.color = "red";
+            recordWrongQuestion(q);
+        }
+        saveProgress();
+        updateUI();
+        document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    function toggleMultipleSelection(index, btn) {
+        if(selectedOptions.includes(index)) {
+            selectedOptions = selectedOptions.filter(i => i !== index);
+            btn.classList.remove('selected-multiple');
+        } else {
+            selectedOptions.push(index);
+            btn.classList.add('selected-multiple');
+        }
+    }
+
+    function submitMultipleChoice() {
+        if(selectedOptions.length === 0) return;
+        const q = allQuestions[currentQuestionIndex];
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons.forEach(b => b.disabled = true);
+        document.getElementById('submit-btn').style.display = 'none';
+
+        let isCorrect = JSON.stringify(selectedOptions.sort()) === JSON.stringify(q.answer.sort());
+
+        if (isCorrect) {
+            selectedOptions.forEach(idx => document.getElementById('opt-' + idx).style.backgroundColor = '#98fb98');
+            document.getElementById('feedback').innerHTML = "✨ 全中！太棒了！ +10 金幣";
+            document.getElementById('feedback').style.color = "green";
+            coins += 10; correctCount++;
+        } else {
+            selectedOptions.forEach(idx => document.getElementById('opt-' + idx).style.backgroundColor = '#ffb6c1');
+            q.answer.forEach(idx => document.getElementById('opt-' + idx).style.backgroundColor = '#98fb98');
+            document.getElementById('feedback').innerHTML = "💦 答案不完全正確，已記錄在錯題本。";
+            document.getElementById('feedback').style.color = "red";
+            recordWrongQuestion(q);
+        }
+        saveProgress();
+        updateUI();
+        document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    function recordWrongQuestion(q) {
+        if (!wrongQuestions.some(wq => wq.question === q.question)) wrongQuestions.push(q);
+    }
+
+    function toggleHint() {
+        const hintEl = document.getElementById('hint-text');
+        hintEl.style.display = hintEl.style.display === 'none' ? 'block' : 'none';
+    }
+
+    // ========== 核心過關與小遊戲邏輯 ========== //
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        
+        // 檢查是否剛好完成 20 題 (一關)
+        if (currentQuestionIndex > 0 && currentQuestionIndex % 20 === 0 && currentQuestionIndex < allQuestions.length) {
+            startMiniGame(); // 進入除草小遊戲
+        } else {
+            loadQuestion(); // 繼續一般題目
+        }
+    }
+
+    function startMiniGame() {
+        showScreen('mini-game-screen');
+        currentMiniGameCoins = 0;
+        let timeLeft = 30;
+        
+        document.getElementById('timer').innerText = timeLeft;
+        document.getElementById('mini-game-coins').innerText = currentMiniGameCoins;
+        document.getElementById('game-area').innerHTML = ''; // 清空場地
+
+        // 每 0.6 秒彈出一棵草/怪物
+        weedInterval = setInterval(spawnWeed, 600);
+        
+        // 倒數計時
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            if (timeLeft <= 0) {
+                endMiniGame();
+            }
+        }, 1000);
+    }
+
+    function spawnWeed() {
+        const area = document.getElementById('game-area');
+        const weed = document.createElement('div');
+        
+        // 隨機出現草 (🌿) 或 怪物 (👾)
+        const isMonster = Math.random() > 0.8; 
+        weed.innerText = isMonster ? '👾' : '🌿';
+        weed.className = 'weed-target';
+        
+        // 隨機位置
+        weed.style.left = Math.random() * 85 + '%';
+        weed.style.top = Math.random() * 80 + '%';
+        
+        // 點擊事件
+        weed.onclick = function() {
+            let reward = isMonster ? 5 : 2; // 怪物值 5 金幣，草值 2 金幣
+            currentMiniGameCoins += reward;
+            coins += reward; // 增加全球金幣
+            document.getElementById('mini-game-coins').innerText = currentMiniGameCoins;
+            
+            weed.innerText = '💥'; // 爆炸效果
+            weed.style.pointerEvents = 'none'; // 避免重複點擊
+            setTimeout(() => weed.remove(), 200);
+        };
+        
+        area.appendChild(weed);
+        
+        // 如果 1.5 秒內無人點擊，自動消失
+        setTimeout(() => {
+            if(weed.parentElement) weed.remove();
+        }, 1500);
+    }
+
+    function endMiniGame() {
+        clearInterval(weedInterval);
+        clearInterval(timerInterval);
+        document.getElementById('game-area').innerHTML = '';
+        
+        alert(`⏰ 時間到！\n兔哥幫你喺草叢中討伐成功，額外賺到 ${currentMiniGameCoins} 個金幣！`);
+        saveProgress();
+        showLevelCompleteScreen();
+    }
+
+    function showLevelCompleteScreen() {
+        showScreen('level-complete-screen');
+        let completedLevel = currentQuestionIndex / 20;
+        document.getElementById('completed-level-display').innerText = completedLevel;
+        document.getElementById('total-coins-display').innerText = coins;
+    }
+
+    function continueToNextLevel() {
+        showScreen('main-game');
+        loadQuestion();
+    }
+
+    // ========== 錯題本渲染 ========== //
+    function renderWrongBook() {
+        const list = document.getElementById('wrong-list');
+        if (wrongQuestions.length === 0) {
+            list.innerHTML = "<p style='text-align:center;'>太厲害了！目前沒有錯題記錄喔！✨</p>";
+            return;
+        }
+        list.innerHTML = '';
+        wrongQuestions.forEach((q, index) => {
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            let correctText = q.type === "single" ? q.options[q.answer] : q.answer.map(idx => q.options[idx]).join(' , ');
+            item.innerHTML = `<p><strong>Q${index + 1}: ${q.question}</strong></p><div class="correct-answer-text">✅ 正確答案：${correctText}</div><p style="font-size: 0.9em; color: #666; margin-top: 5px;">💡 ${q.hint}</p>`;
+            list.appendChild(item);
+        });
+    }
+</script>
+
+</body>
+</html>
